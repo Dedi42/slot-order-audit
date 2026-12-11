@@ -1,6 +1,6 @@
 # Slot-order audit
 
-Code for the paper **"Outcome-Agnostic Slot-Order Auditing of Semiconductor Lots: Chamber, Start-of-Lot, and Drift Signatures in Public Wafer Maps and Two Production Lines"**
+Code for the paper **"Outcome-Agnostic Slot-Order Auditing of Semiconductor Lots: Chamber, Start-of-Lot, and Drift Signatures in Public Wafer Maps and Three Production Lines"**
 by Dedi Surahman and Yu-Ming Hsieh.
 
 The audit tests whether the order in which the wafers of a lot deviate (odd/even, start-of-lot,
@@ -13,7 +13,88 @@ separates slot from chamber, and a simulation for metrology sampling plans.
 ```bash
 pip install -r requirements.txt
 ```
-Python 3.9 or newer. The public data sets are **not** redistributed; see `data/README.md`.
+Python 3.9 or newer. The public data sets are **not** redistributed; see *Data layout* below.
+
+## Data layout
+
+The public data sets are **not** part of this repository. Download them and place them like this:
+
+```
+slot-order-audit/
+├── data/
+│   ├── LSWMD.pkl                        WM-811K (~2.1 GB)            -> s1, s2, s3, s4
+│   ├── Wafer/                           Infineon/KAI simulated lots  -> s5 (optional)
+│   │   └── *.csv / *.txt / *.dat        one or more files with lot, wafer, x, y and test columns
+│   ├── phm_data_challenge_2018/         PHM 2018 ion mill            -> s6 (optional)
+│   │   └── train/
+│   │       └── *.csv                    one file per tool (fault / ttf files are skipped)
+│   └── my_fab.csv                       your own per-wafer table     -> s8 (optional, never upload)
+└── out/                                 created automatically; all results go here
+```
+
+Sources: WM-811K from http://mirlab.org/dataSet/public/ or
+https://www.kaggle.com/datasets/qingyi/wm811k-wafer-map; Infineon/KAI from
+https://doi.org/10.5281/zenodo.2542504; PHM 2018 from the PHM Society Data Challenge 2018.
+Only `LSWMD.pkl` is required; s5 and s6 are skipped when their folders are missing, and s7 needs no data.
+
+## Running in VS Code
+
+1. **Open the folder**: *File → Open Folder* → select `slot-order-audit`.
+2. **Select the Python interpreter**: `Ctrl+Shift+P` → *Python: Select Interpreter* → choose your
+   environment (Python 3.9 or newer; e.g. an Anaconda environment).
+3. **Open a terminal**: *Terminal → New Terminal* (`` Ctrl+` ``). It opens in the repository folder and
+   uses the selected interpreter.
+4. **Install the packages** (once):
+   ```
+   pip install -r requirements.txt
+   ```
+5. **Quick test without data** (about 1 min):
+   ```
+   python s7_sampling_power.py --R 50
+   python examples/make_synthetic_fab.py --out data/synthetic_fab.csv
+   python s8_fab_slot_chamber.py --csv data/synthetic_fab.csv --boot 0
+   python s11_idle_from_pmcount.py --csv data/synthetic_fab.csv
+   python s10_fab_subsets_state.py --csv data/synthetic_fab.csv --state out/fab/lot_state.csv
+   python s13_fab_spec_matching.py --csv data/synthetic_fab.csv --lsl 2900 --usl 3100
+   python examples/make_synthetic_defects.py
+   python s12_pooled_defect_audit.py --csv data/synthetic_defects.csv --y f_def --group step
+   ```
+6. **One click**: open `run_all.py` and press the Run button (▷, top right). Set `QUICK = True` at the
+   top of the file for a fast test, `QUICK = False` for the paper. Steps without data are skipped.
+
+7. **Full run from the terminal** (after placing `data/LSWMD.pkl`):
+   ```
+   powershell -ExecutionPolicy Bypass -File .\run_all.ps1     # Windows
+   ./run_all.sh                                               # Linux / macOS
+   ```
+   or step by step, in this order:
+   ```
+   python s1_wm811k_audit.py --out out/audit_real
+   python s1_wm811k_audit.py --out out/audit_control --shuffle-control
+   python s2_wm811k_dataset_tests.py
+   python s3_wm811k_minp_rerun.py
+   python s4_wm811k_spikein.py
+   python s5_kai_null.py --dir data/Wafer
+   python s6_phm2018_drift.py --dir data/phm_data_challenge_2018
+   python s7_sampling_power.py
+   ```
+   s2 and s3 need the output of s1, so s1 must run first (both the real audit and the control).
+   For a quick check of the WM-811K pipeline, add `--max-lots 500 --perm 500` to both s1 calls.
+
+If PowerShell blocks the script ("running scripts is disabled"), use the
+`-ExecutionPolicy Bypass` form shown above or run the scripts one by one.
+
+### Where the results are
+
+| Folder | Content | Paper |
+|---|---|---|
+| `out/audit_real/`, `out/audit_control/` | `lot_slot_stats.csv`, `summary.json` | Sec. IV-B/C |
+| `out/dataset_tests/` | `table3.csv`, `strata.csv`, `dataset_tests.json`, `fig3.png` | Table III, Fig. 3 |
+| `out/minp_rerun/` | `minp_rerun.json` | Table III "After BH" |
+| `out/spikein/` | `recall_table.csv` | Sec. IV-C |
+| `out/kai_null/`, `out/phm2018/` | `kai_summary.json`, `drift_summary.json` | Sec. IV-C |
+| `out/sampling/` | `table7.csv`, `lots_for_80pct.csv`, `fig7.png` | Table VII, Fig. 7 |
+| `out/fab/` | `fab_results.json`, `pair_mismatch.csv`, `chamber_drift.csv`, `excursions.csv` | Tables IV-V |
 
 ## Reproducing the paper
 
@@ -30,13 +111,7 @@ Python 3.9 or newer. The public data sets are **not** redistributed; see `data/R
 | `s8_fab_slot_chamber.py` | Sec. V-A to V-C, Tables IV-V | the production analysis, to run on **your own** data |
 | `s9_auroc_bootstrap.py` | Sec. V-D, Table VI | AUROC with stratified bootstrap CIs |
 
-Run everything that uses public data:
-
-```bash
-./run_all.sh                                          # Linux / macOS
-powershell -ExecutionPolicy Bypass -File run_all.ps1  # Windows
-```
-All results are written to `out/`. Seeds are fixed in every script.
+All results are written to `out/` and seeds are fixed in every script (see *Running in VS Code*).
 The complete WM-811K audit (26,741 lots, B = 2,000) takes about 10 min on a 16-core workstation.
 
 ## Using the audit on your own data
@@ -73,3 +148,23 @@ Please cite the paper if you use this code (reference will be added after public
 ## License
 
 MIT, see `LICENSE`.
+
+## Version 1.1 (revision of the paper)
+
+New scripts for the analyses added in the revision. The production data are **not** redistributed; run the
+scripts on your own per-wafer table (`examples/build_fab_table.py` builds it from a wafer log and a metrology export).
+
+| Script | Paper | What it does |
+|---|---|---|
+| `s10_fab_subsets_state.py` | Sec. V-B, Table V, Fig. 5 | slot-1 effect on subsets, slot profile, grouped start-of-lot transient, slot-1 effect by chamber state (idle time), seasoning window |
+| `s11_idle_from_pmcount.py` | Sec. V-B | idle time and unlogged (dummy / seasoning) runs before each lot from PMCount jumps |
+| `s12_pooled_defect_audit.py` | Sec. V-E | pooled audit of inline defect data with shuffled-slot control; how often wafer 1 is the worst wafer |
+| `s13_fab_spec_matching.py` | Sec. V-A, V-C, Fig. 4 | Cp/Cpk against the specification, raw vs. adjusted twin mismatch, chamber individuals chart |
+| `s14_sampling_randomization.py` | Table VII, Fig. 7, Sec. VI-C | MDE per sampling plan; randomized slot order and wafer-ID-locked scenarios |
+| `examples/build_fab_table.py` | – | builds the input table (lot, slot, chamber, tool, pair, time, y, pmcount) |
+| `examples/make_synthetic_defects.py` | – | synthetic defect table for testing s12 |
+
+Correction: the Fab A model-(5) estimates of the first submission (slot 1 − slot 14 = −6.0 Å, σu/σε = 14.5/15.0 Å)
+could not be reproduced with `s8_fab_slot_chamber.py` on the metrology table. The re-run gives −13.2 Å
+[−15.7, −10.9] (parametric bootstrap, 200 refits) and σu/σε = 19.8/17.3 Å; the revised paper uses these values.
+`examples/make_synthetic_fab.py` writes synthetic test data; its settings (slot 1 −6, σε 15, σu 14) are not Fab A results.
