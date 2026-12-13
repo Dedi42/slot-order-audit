@@ -14,7 +14,7 @@ Estimation: least squares with lot fixed effects (within-lot demeaning);
 power = share of replicates with p < 0.05; MDE = delta at 80 % power (bisection).
 "n.i." = not identifiable (regressor has no within-lot variation or is collinear).
 
-Usage:  python s7_sampling_power.py            (defaults reproduce the Table VII design)
+Usage:  python s7_sampling_power.py            (example settings; the MDEs scale with --sigma-total)
 Output: out/sampling/table7.csv, lots_for_80pct.csv, fig7.png
 """
 import argparse, json, os
@@ -76,11 +76,11 @@ def mde(effect, slots, N, s_e, s_u, p_odd_first, R, seed, joint=False, hi=60.0, 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--sigma-total", type=float, default=20.9, help="residual SD (process units)")
+    ap.add_argument("--sigma-total", type=float, default=20.9, help="total SD incl. lot effect (arbitrary example value; set your own)")
     ap.add_argument("--icc", type=float, nargs="+", default=[0.5, 0.3])
     ap.add_argument("--N", type=int, default=100, help="lots for the MDE table")
     ap.add_argument("--R", type=int, default=400, help="replicates per bisection step")
-    ap.add_argument("--effect-size", type=float, default=6.0, help="first-wafer effect for Fig. 7")
+    ap.add_argument("--effect-size", type=float, default=6.0, help="first-wafer effect (arbitrary example value)")
     ap.add_argument("--seed", type=int, default=3)
     ap.add_argument("--out", default=os.path.join(SCRIPT_DIR, "out", "sampling"))
     a = ap.parse_args()

@@ -16,7 +16,8 @@ b_slot1 - b_slot14 and b_slot24 - b_slot14 with parametric-bootstrap 95 % CIs,
 sigma_u / sigma_e, within-chamber slot-1 test (Mann-Whitney, Hodges-Lehmann),
 strong deviation of slot 1 (|z| > --z, Fisher), Levene dispersion ratio,
 pooled start-of-lot test on residuals of model (5) without b_slot,
-Theil-Sen drift per chamber (units per month), lot-wide excursions and post-PM share.
+Theil-Sen drift per chamber (units per month), lot-wide excursions and post-PM share
+(strict rule: every measured wafer of the lot beyond --z in the same direction).
 
 Usage:  python s8_fab_slot_chamber.py --csv my_fab.csv --boot 200
 Output: out/fab/fab_results.json, chamber_drift.csv, pair_mismatch.csv, excursions.csv
