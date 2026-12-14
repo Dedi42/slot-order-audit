@@ -166,6 +166,23 @@ scripts on your own per-wafer table (`examples/build_fab_table.py` builds it fro
 
 Correction: the model-(5) estimates and the drift rate reported for Fab A in the first version of the paper could not be
 reproduced from the Fab A data. The revised paper replaces them. This repository contains no production data and no
-Fab A, Plant B or Plant C results; `examples/` writes synthetic test data with arbitrary settings.
+Fab A, Plant B or Plant C results; `examples/` writes synthetic test data. The withdrawn values are
+close to the settings of `examples/make_synthetic_fab.py` (slot-1 effect -6, residual SD 15, lot SD 14), so test values
+were most likely carried into the first version by mistake. Never report output of `examples/` as a production result.
 
 The excursion rule of `s8` (every measured wafer beyond the threshold) is the stricter of the two rules given in the paper.
+
+## Version 1.1.1
+
+- New `s15_lot_type_drift.py` (Sec. V-B and V-C, Table V row 2, Fig. 5a): start-of-lot transient adjusted for lots in which
+  extra slots were measured, with within-lot and subset checks; time course of chamber drift, also against PMCount.
+- New `s16_matched_lot_scores.py` (Sec. V-D, Table VI): Bad versus Good lots on the same tools and in the same months.
+- New `s17_repeated_control.py` (Sec. V-E): the shuffled control of the pooled test repeated 1,000 times.
+- `s7` and `s14`: the six-slot plan is now 1, 10, 14, 15, 19, 24 (was 1, 5, 10, 14, 19, 24); `s14` also gives the drift MDE
+  estimated jointly with a first-wafer effect.
+- `s10`: the share of lots whose odd slots go to the first chamber is now counted within each twin pair. In v1.1.0 it was
+  wrong for lots that visited several pairs.
+- `examples/make_synthetic_fab.py`: the odd-first share is back to the 0.62 of v1.0 (v1.1.0 had 0.6).
+- `s11` needs every logged wafer of the chamber, not only the wafers of the studied step; otherwise idle times are too long.
+
+Sign convention: `s8` reports every twin mismatch as second minus first chamber of the pair; the paper (Fig. 4, Table V) and `s13` use first minus second, so the sign is opposite and the size is the same.

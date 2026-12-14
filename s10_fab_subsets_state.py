@@ -62,12 +62,13 @@ def main():
         R["subsets"][name] = dict(**est_ci(r, S1), wafers=int(len(sub)), lots=int(sub.lot.nunique()))
 
     # 2. odd slots to the first chamber of the pair
+    pcol = "pair" if "pair" in df.columns else "tool"
+    first = df.groupby(pcol).chamber.min()
     f = []
     for _, d in df.groupby("lot"):
-        o = d[d.slot % 2 == 1].chamber
-        if len(o):
-            first = sorted(d.chamber.unique())[0]
-            f.append((o == first).mean() > 0.5)
+        o = d[d.slot % 2 == 1]
+        if len(o):                                        # first chamber of the pair that ran each wafer
+            f.append((o.chamber == o[pcol].map(first)).mean() > 0.5)
     R["odd_to_first_chamber"] = dict(share=round(float(np.mean(f)), 3), lots=len(f))
 
     # 3. per-slot profile (Fig. 5a)

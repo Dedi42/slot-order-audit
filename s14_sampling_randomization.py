@@ -7,7 +7,8 @@ Estimation: least squares with lot fixed effects (u_l cancels) and chamber as co
 For a design (which slots are measured, which twin gets the odd slots, processing positions), the SE of
 the target coefficient is exact: SE = sigma_e * sqrt([(X'MX)^-1]_jj). Power for effect delta averages the
 two-sided normal power over 400 simulated designs; the MDE is found by bisection (80% power, alpha 0.05).
-Effects: first-wafer shift (processing position 1), twin mismatch (chamber 2 - chamber 1), linear drift over 24 slots.
+Effects: first-wafer shift (processing position 1), twin mismatch (chamber 2 - chamber 1), linear drift over 24 slots
+(alone, or estimated jointly with a first-wafer effect).
 Usage:  python s14_sampling_randomization.py --sigma 1.0
 Output: out/sampling/power_sim_sigma<sigma>.json
 """
@@ -25,7 +26,7 @@ SIG, OUT = _a.sigma, _a.out
 os.makedirs(OUT, exist_ok=True)
 RNG = np.random.default_rng(0)
 REPS, NLOT = 400, 100
-PLANS = {3: [1, 14, 24], 6: [1, 5, 10, 14, 19, 24], 13: list(range(1, 26, 2)), 25: list(range(1, 26))}
+PLANS = {3: [1, 14, 24], 6: [1, 10, 14, 15, 19, 24], 13: list(range(1, 26, 2)), 25: list(range(1, 26))}
 
 
 def design_se(slots, effect, n_lots, p_swap=0.5, randomize=False, record_pos=True, rng=RNG):
@@ -45,7 +46,7 @@ def design_se(slots, effect, n_lots, p_swap=0.5, randomize=False, record_pos=Tru
     X = np.array(rows); lot_idx = np.array(lot_idx)
     # within-lot demeaning = lot fixed effects
     Xm = X - np.array([X[lot_idx == l].mean(0) for l in range(n_lots)])[lot_idx]
-    cols = {'first': [0, 1], 'twin': [1], 'drift': [2, 1]}[effect]   # target first, chamber as covariate
+    cols = {'first': [0, 1], 'twin': [1], 'drift': [2, 1], 'drift_joint': [2, 0, 1]}[effect]   # target first, chamber as covariate
     keep = [cols[0]] + [c for c in cols[1:] if np.abs(Xm[:, c]).max() > 1e-12]   # drop covariates constant within lots
     Z = Xm[:, keep]
     if np.abs(Z[:, 0]).max() < 1e-12:
@@ -79,7 +80,7 @@ def lots_needed(slots, effect, delta, **kw):
 
 
 res = {'sigma_e': SIG, 'table': {}}
-for name, eff, kw in [('First wafer', 'first', {}), ('Twin mismatch', 'twin', {}), ('Drift (over 24 slots)', 'drift', {}),
+for name, eff, kw in [('First wafer', 'first', {}), ('Twin mismatch', 'twin', {}), ('Drift (over 24 slots)', 'drift', {}), ('Drift, joint with first wafer', 'drift_joint', {}),
                       ('First wafer, fixed twin assignment', 'first', {'p_swap': 0.0}),
                       ('First wafer, 10% of lots swapped', 'first', {'p_swap': 0.1}),
                       ('First wafer, randomized order, position recorded', 'first', {'randomize': True}),

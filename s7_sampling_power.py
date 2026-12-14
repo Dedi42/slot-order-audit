@@ -26,7 +26,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from common import SCRIPT_DIR
 
-PLANS = {3: [1, 14, 24], 6: [1, 5, 10, 14, 19, 24], 13: list(range(1, 26, 2)), 25: list(range(1, 26))}
+PLANS = {3: [1, 14, 24], 6: [1, 10, 14, 15, 19, 24], 13: list(range(1, 26, 2)), 25: list(range(1, 26))}
 
 
 def power(effect, delta, slots, N, s_e, s_u, p_odd_first, R, seed, joint=False):

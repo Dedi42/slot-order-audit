@@ -1,6 +1,6 @@
 """Write a SYNTHETIC per-wafer table in the format of s8_fab_slot_chamber.py (for testing only).
 
-All settings are arbitrary; they are not estimates from any production line.
+These are test settings, not estimates from any production line.
 
 True effects: chamber offsets, tool T2 +10, slot-1 effect -6, residual SD 15, lot SD 14.
     python examples/make_synthetic_fab.py --out data/synthetic_fab.csv
@@ -20,7 +20,7 @@ ch_eff = {f"T{t}-{p}{i}": rng.normal(0, 5) + (10 if t == 2 else 0) for t in (1, 
 rows = []
 for l in range(a.lots):
     tool, pair = int(rng.integers(1, 3)), str(rng.choice(list("ABC")))
-    odd_first = rng.random() < 0.6
+    odd_first = rng.random() < 0.62
     u, day, pm = rng.normal(0, 14), int(rng.integers(0, 480)), int(rng.integers(0, 3000))
     for s in range(1, 26):
         c = f"T{tool}-{pair}{1 if (s % 2 == 1) == odd_first else 2}"
